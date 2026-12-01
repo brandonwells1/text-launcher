@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Text Launcher</title>
+<!--
+  Text launcher for The Group Agent Roster (Chief of Staff, 2026-12-01).
+  The roster's Text button runs inside the Claude app, which only lets web links
+  (https) out, so a Messages link (sms:) from the page goes nowhere. The button
+  links here instead, and this page hands off to Messages in the normal browser.
+  Everything it needs rides after the # (to, body, name). The part after the #
+  never leaves the browser: GitHub never sees the number or the message.
+  No outside scripts, fonts or images. Nothing is stored. Brandon sends every text.
+  Master copy: ~/AI Agents/chief-of-staff/launcher/index.html. Hosted copy: the
+  public repo brandonwells1/text-launcher (GitHub Pages).
+-->
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --mute:#5b6675; --line:#dde2e8; --blue:#0b3d6b; --on-blue:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12161c; --card:#1b212a; --ink:#e8ecf1; --mute:#9aa5b3; --line:#2c3542; --blue:#3d7cc0; --on-blue:#fff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:520px; margin:48px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .to { color:var(--mute); margin:0 0 16px; }
+  .msg { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0 0 20px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  a.btn, button { font:inherit; font-weight:600; border-radius:10px; padding:10px 16px; cursor:pointer; text-decoration:none; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  a.btn.primary { background:var(--blue); color:var(--on-blue); border-color:var(--blue); }
+  .note { color:var(--mute); font-size:14px; margin:16px 0 0; }
+  .err h1 { color:#b3261e; }
+</style>
+</head>
+<body>
+<main><div class="card" id="card"><h1>Opening Messages...</h1></div></main>
+<script>
+(function () {
+  var card = document.getElementById("card");
+  var p = new URLSearchParams(location.hash.slice(1));
+  var to = (p.get("to") || "").replace(/[^\d+]/g, "");
+  var body = p.get("body") || "";
+  var name = p.get("name") || "";
+  var dry = p.get("dry") === "1";
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  if (!/^\+?\d{7,15}$/.test(to)) {
+    card.className = "card err";
+    card.replaceChildren(el("h1", null, "No phone number"), el("p", "note", "This link is missing a valid number. Go back to the roster and try the Text button again."));
+    return;
+  }
+
+  var sms = "sms:" + to + "?&body=" + encodeURIComponent(body);
+
+  var open = el("a", "btn primary", "Open in Messages");
+  open.href = sms;
+  var copy = el("button", null, "Copy message");
+  copy.type = "button";
+  copy.addEventListener("click", function () {
+    navigator.clipboard.writeText(body).then(function () { copy.textContent = "Copied"; }, function () { copy.textContent = "Copy failed"; });
+  });
+  var row = el("div", "row"); row.append(open, copy);
+
+  card.replaceChildren(
+    el("h1", null, name ? "Text " + name : "Text"),
+    el("p", "to", to),
+    el("p", "msg", body || "(no message)"),
+    row,
+    el("p", "note", "Messages opens with the text filled in. Nothing is sent until you press send. If it didn't open, use the button. You can close this tab after.")
+  );
+
+  if (!dry) location.href = sms;
+})();
+</script>
+</body>
+</html>
